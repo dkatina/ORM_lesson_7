@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Float, create_engine, Integer, String, ForeignKey, DateTime, Table, null
-from sqlalchemy.orm import relationship, Mapped, mapped_column, declarative_base
+from sqlalchemy.orm import relationship, Mapped, mapped_column, declarative_base, sessionmaker
 from datetime import datetime
 
 Base = declarative_base()
@@ -32,12 +32,23 @@ class Users(Base):
     password: Mapped[str] = mapped_column(String(100), nullable=False)
 
     posts: Mapped[list['Posts']] = relationship('Posts', back_populates='user')
+    liked_post: Mapped[list['Posts']] = relationship('Posts', secondary=likes, back_populates='liked_by')
+                                                    
+                                                    
+                                                    
+    following: Mapped[list['Users']] = relationship(
+        'Users', 
+        secondary="following", 
+        primaryjoin="Users.id==following.c.follower_id",
+        secondaryjoin="Users.id==following.c.followed_id",
+        backref='followed_by')
+    
 
 
 class Posts(Base):
     __tablename__ = 'posts'
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True) #auto increment
     img: Mapped[str] = mapped_column(String(250), nullable=False)
     caption: Mapped[str] = mapped_column(String(225), nullable=True)
     location: Mapped[float] = mapped_column(Float, nullable=True)
@@ -45,6 +56,110 @@ class Posts(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now())
 
     user: Mapped['Users'] = relationship('Users', back_populates='posts')
+    liked_by: Mapped[list['Users']] = relationship('Users', secondary=likes )
 
 #Build db
 Base.metadata.create_all(bind=engine)
+
+
+#==================================================== Creating Data =====================================================
+
+#create database session
+Session = sessionmaker(engine) #Creates a Session class
+session = Session() #Creating an instance of the Session class
+
+#Creating a new_user and adding them to the db
+# new_user = Users(username='dylank', bio='Just a guy', email='dk@email.com', password='123')
+# session.add(new_user) #Adds it to the session
+# session.commit()
+
+#Creating a new_post for the user in my db.
+# new_post = Posts(img='https://i1.sndcdn.com/artworks-LiehzC8qIN6z1pFa-iGq9Fg-t1080x1080.jpg', caption='Just a chill guy', user_id=1)
+# session.add(new_post)
+# session.commit()
+
+new_users = [
+    Users(username= 'joeyv', bio = 'hi', email ='jv@email.com', password ='123'),
+    Users(username='arnett', bio='Just a chill guy navigating the code jungle. Former chef, future engineer.', email='arnett@example.com', password='s3cr3t'),
+    Users(username= 'niknak', bio = 'helo', email ='niknak@email.com', password ='abc123'),
+    Users(username='Leo duley',bio='Lab rat', email='leoduley@email.com', password = '1234567' ),
+    Users(username='Mashal_Mathers', bio='The real slim Shady', email='eminem@shady.com', password='password123'),
+    Users(username="thuchain", bio="hello world", email="thu@email.com", password="2222"),
+    Users(username ="gotcurds", bio = "cheese is life nuff said", email = "nachocheese@queso.brie", password= "nicetrybigguy"),
+    Users(username= 'Daniel_O', bio= 'software development is cool', email= 'danieltravels033@gmail.com', password='123acb'),
+    Users(username='sharogers', bio='hello', email='sharogers@email.com', password='1234'),
+    Users(username='Spuck', bio= 'Wassup', email='spuck@email.com', password='8692' ),
+    Users(username='RayKay', bio='guy in OK', email='rayk@email.com', password='4567'),
+    Users(username='chrisrod', bio='Hello', email='crodriguezaerc@gmail.com', password='12345')
+
+]
+
+# #Adding a list of user objects to the session
+# session.add_all(new_users)
+# session.commit()
+
+#=================================================== Reading Data =======================================================
+
+#Getting all items from a table
+#syntax
+#items = session.query(ModelClass).all()
+
+def show_users():
+    all_users = session.query(Users).all() #SQL Query: SELECT * FROM users
+    print(all_users) # A lists of all the user objects stored in my db
+
+    print("--------- My Users----------")
+    for user in all_users: #Loops over user object
+        print(f"{user.id}.) {user.username}: {user.email}") #prints username: email
+
+
+show_users()
+
+#Getting specific items from a table
+
+print("getting user number: 6")
+#retrieving by id (getting slim shady out of db id = 6)
+eminem = session.get(Users, 6) #Can only use .get when querying using a PK
+print(eminem.username)
+
+
+#Getting a user by username
+def user_by_name(username):
+    user = session.query(Users).where(Users.username==username).first() #.first() returns the first match to the query
+    print(user.username, user.email)
+    return user
+
+
+user_by_name('gotcurds')
+
+def user_by_email(email):
+    user = session.query(Users).where(Users.email==email).first() #.first() returns the first match to the query
+    print(user.username, user.email)
+    return user
+
+
+me = user_by_name('dylank')
+
+for post in me.posts: #calling relationship attribute posts that returns a list of Post objects, then loop through them
+    print(post.caption) #and printing the post caption
+
+
+#==================================== Updating Data ======================================
+
+#Pull the user out
+user_to_update = session.query(Users).where(Users.id==5).first()
+
+#Reassign a field to the updated value
+#change username
+user_to_update.username = 'Seb F'
+session.commit() #commit the changes to the db
+
+#================================== Delete Data ==========================================
+
+#Pull the user out
+user_to_delete = session.get(Users, 13)
+print(user_to_delete.username)
+
+#deleting the user
+session.delete(user_to_delete)
+session.commit()
