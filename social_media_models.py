@@ -156,10 +156,24 @@ session.commit() #commit the changes to the db
 
 #================================== Delete Data ==========================================
 
-#Pull the user out
-user_to_delete = session.get(Users, 13)
-print(user_to_delete.username)
+# #Pull the user out
+# user_to_delete = session.get(Users, 13)
+# print(user_to_delete.username)
 
-#deleting the user
-session.delete(user_to_delete)
-session.commit()
+# #deleting the user
+# session.delete(user_to_delete)
+# session.commit()
+
+
+dylan = session.get(Users, 1)
+someone = session.get(Users, 2)
+
+# dylan.following.append(someone)
+# session.commit()
+
+# dylan.following.remove(someone)
+# session.commit()
+
+
+
+
